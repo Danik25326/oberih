@@ -1,0 +1,57 @@
+// 35_parallel.obh — паралельне виконання на кількох ядрах: parallelMap(f, items[, workers]).
+// Кожен робочий потік має власну VM, значення передаються копією (спільного стану немає);
+// результати повертаються в порядку входу, помилка одного елемента не зачіпає решту.
+
+fn isPrime(n: Number) -> Bool {
+    if (n < 2) { return false }
+    let d = 2
+    while (d * d <= n) {
+        if (n - floor(n / d) * d == 0) { return false }
+        d = d + 1
+    }
+    return true
+}
+
+// CPU-важке завдання: скільки простих чисел у проміжку [from, from + 20000)
+fn countPrimes(from: Number) -> Number {
+    let count = 0
+    let n = from
+    while (n < from + 20000) {
+        if (isPrime(n)) { count = count + 1 }
+        n = n + 1
+    }
+    return count
+}
+
+fn risky(n: Number) -> Number {
+    if (n == 3) { panic("збій на елементі 3") }
+    return n * 10
+}
+
+fn main() -> Number {
+    let starts = [1, 20001, 40001, 60001]
+    let results = parallelMap(countPrimes, starts)
+    let total = 0
+    for (r in results) {
+        match r {
+            Ok(c) => { total = total + c },
+            Err(e) => println("помилка: " + e)
+        }
+    }
+    println("простих чисел у [1, 80001): " + toString(total))
+
+    // помилка одного елемента не зачіпає решту
+    let mixed = parallelMap(risky, [1, 2, 3, 4])
+    for (r in mixed) {
+        match r {
+            Ok(v) => println("ok " + toString(v)),
+            Err(e) => println("err " + e)
+        }
+    }
+
+    // замикання: захоплені значення копіюються
+    let factor = 7
+    let scaled = parallelMap(fn(x: Number) => x * factor, [1, 2, 3], 2)
+    println("замикання: " + toString(len(scaled)) + " результати")
+    return 0
+}

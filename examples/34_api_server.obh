@@ -1,0 +1,121 @@
+// 34_api_server.obh — маленьке API й клієнт у одному процесі (як 29_http_server, але з
+// авторизацією): вхід видає JWT, захищений маршрут перевіряє `Authorization: Bearer …`,
+// вебхук перевіряє HMAC-підпис, помилки — JSON із правильним статусом. Клієнт ходить через
+// `httpRequest` із власними заголовками й читає заголовки відповіді.
+
+struct Request { method: String, path: String, query: Map<String, String>, headers: Map<String, String>, body: String, remote: String }
+struct Response { status: Number, body: String, headers: Map<String, String> }
+
+fn secret() -> String { return "api-signing-secret" }
+fn webhookSecret() -> String { return "whsec_demo" }
+
+fn json(status: Number, data: Map<String, String>) -> Response {
+    return Response(status, jsonStringify(data), {"Content-Type": "application/json", "X-Served-By": "oberih"})
+}
+
+fn fail(status: Number, message: String) -> Response {
+    return json(status, {"error": message})
+}
+
+fn issueToken(user: String) -> String {
+    let header = base64UrlEncode("{\"alg\":\"HS256\",\"typ\":\"JWT\"}")
+    let input = header + "." + base64UrlEncode("{\"sub\":\"" + user + "\"}")
+    let sig = match base64UrlEncodeHex(hmacSha256(secret(), input)) {
+        Ok(s) => s,
+        Err(e) => ""
+    }
+    return input + "." + sig
+}
+
+// Ім'я користувача з токена або Err
+fn subjectOf(token: String) -> Result<String, String> {
+    let parts = strSplit(token, ".")
+    if (len(parts) != 3) {
+        return Err("некоректний токен")
+    }
+    let got = match base64UrlDecodeToHex(parts[2]) {
+        Ok(h) => h,
+        Err(e) => ""
+    }
+    if (!constantTimeEq(got, hmacSha256(secret(), parts[0] + "." + parts[1]))) {
+        return Err("підпис недійсний")
+    }
+    let payload = base64UrlDecode(parts[1])?
+    let obj = jsonParse(payload)?
+    return Ok(toString(obj["sub"]))
+}
+
+fn handle(req: Request) -> Response {
+    if (req.method == "POST" && req.path == "/login") {
+        let creds = match jsonParse(req.body) {
+            Ok(v) => v,
+            Err(e) => { return fail(400, "тіло має бути JSON") }
+        }
+        let user = toString(creds["user"])
+        // пароль зберігається як SHA-256 (демо; для справжніх паролів потрібен повільний KDF)
+        if (user == "ann" && sha256(toString(creds["password"])) == sha256("s3cret")) {
+            return json(200, {"token": issueToken(user)})
+        }
+        return fail(401, "невірні облікові дані")
+    }
+    if (req.method == "GET" && req.path == "/me") {
+        let auth = toString(mapGet(req.headers, "authorization"))
+        if (!strStartsWith(auth, "Bearer ")) {
+            return fail(401, "потрібен заголовок Authorization: Bearer")
+        }
+        return match subjectOf(strSlice(auth, 7, strLen(auth))) {
+            Ok(u) => json(200, {"user": u}),
+            Err(e) => fail(401, e)
+        }
+    }
+    if (req.method == "POST" && req.path == "/webhook") {
+        let sig = toString(mapGet(req.headers, "x-signature"))
+        if (!constantTimeEq(hmacSha256(webhookSecret(), req.body), sig)) {
+            return fail(401, "підпис вебхука недійсний")
+        }
+        return json(200, {"received": "true"})
+    }
+    if (req.path == "/stop") {
+        stopServer()
+        return json(200, {"stopped": "true"})
+    }
+    return fail(404, "не знайдено")
+}
+
+fn call(method: String, path: String, headers: Map<String, String>, body: String) -> String {
+    let r = httpRequest(method, "http://127.0.0.1:18120" + path, {"headers": headers, "body": body, "timeout": 5})
+    return match r {
+        Ok(d) => toString(d.status) + " " + d.body + " [" + toString(mapGet(d.headers, "x-served-by")) + "]",
+        Err(e) => "ПОМИЛКА КЛІЄНТА: " + e
+    }
+}
+
+fn client() -> Number {
+    println("1 " + call("GET", "/me", {}, ""))
+    println("2 " + call("POST", "/login", {"Content-Type": "application/json"}, "{\"user\":\"ann\",\"password\":\"wrong\"}"))
+    let login = httpRequest("POST", "http://127.0.0.1:18120/login", {"headers": {"Content-Type": "application/json"}, "body": "{\"user\":\"ann\",\"password\":\"s3cret\"}"})
+    let token = match login {
+        Ok(d) => match jsonParse(d.body) {
+            Ok(o) => toString(o["token"]),
+            Err(e) => ""
+        },
+        Err(e) => ""
+    }
+    println("3 токен із трьох частин: " + toString(len(strSplit(token, ".")) == 3))
+    println("4 " + call("GET", "/me", {"Authorization": "Bearer " + token}, ""))
+    println("5 " + call("GET", "/me", {"Authorization": "Bearer " + token + "x"}, ""))
+    let payload = "{\"event\":\"paid\",\"amount\":2500}"
+    println("6 " + call("POST", "/webhook", {"X-Signature": hmacSha256(webhookSecret(), payload)}, payload))
+    println("7 " + call("POST", "/webhook", {"X-Signature": hmacSha256(webhookSecret(), payload)}, payload + " "))
+    println("8 " + call("GET", "/nope", {}, ""))
+    println("9 " + call("GET", "/me", {"X-Bad": "v\r\nX-Evil: 1"}, ""))
+    let stop = call("GET", "/stop", {}, "")
+    return 0
+}
+
+fn main() -> Number {
+    let c = spawn client()
+    let r = serve(18120, handle, "127.0.0.1")
+    c.join()
+    return 0
+}
