@@ -1,0 +1,47 @@
+// 37_channels.obh — канали, м'ютекс і атомарні операції між ядрами (як у Go).
+
+fn producer(ch: Channel, n: Number) -> Number {
+    let i = 0
+    while (i < n) {
+        chanSend(ch, i)
+        i = i + 1
+    }
+    return n
+}
+
+fn bump(counter: List, m: Channel, k: Number) -> Number {
+    let i = 0
+    while (i < k) {
+        atomicAdd(counter, 0, 1)
+        mutexLock(m)
+        counter[1] = counter[1] + 1
+        mutexUnlock(m)
+        i = i + 1
+    }
+    return k
+}
+
+fn main() -> Number {
+    let ch = channel(16)
+    let p = spawnParallel(producer, ch, 1000)
+    let sum = 0
+    let got = 0
+    while (got < 1000) {
+        match chanRecv(ch) {
+            Ok(v) => { sum = sum + v }
+            Err(e) => { got = 1000 }
+        }
+        got = got + 1
+    }
+    p.join()
+    println("сума", sum)
+
+    let counter = [0, 0]
+    let m = mutexNew()
+    let a = spawnParallel(bump, counter, m, 20000)
+    let b = spawnParallel(bump, counter, m, 20000)
+    a.join()
+    b.join()
+    println("атомарно", counter[0], "з м'ютексом", counter[1])
+    return 0
+}

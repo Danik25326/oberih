@@ -1,0 +1,45 @@
+name: verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+env:
+  # Звідки збирати `oberih` для перевірки (змініть на свій форк за потреби).
+  OBERIH_REPO: https://github.com/Danik25326/oberih
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Встановити Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Зібрати oberih
+        run: cargo install --git "$OBERIH_REPO" --locked oberih
+
+      - name: Цілісність і підписи реєстру
+        run: oberih verify-registry .
+
+      - name: Архіви й підписи незмінні (лише додавання)
+        if: github.event_name == 'pull_request'
+        run: |
+          set -e
+          base="origin/${{ github.base_ref }}"
+          bad=$(git diff --name-status "$base"...HEAD -- packages | grep -vE '^A' || true)
+          if [ -n "$bad" ]; then
+            echo "Опубліковані файли не можна змінювати чи видаляти:"; echo "$bad"; exit 1
+          fi
+          echo "ок: у packages/ лише нові файли"
+
+      - name: Зміни власників (потребують уважного рев'ю)
+        if: github.event_name == 'pull_request'
+        run: |
+          base="origin/${{ github.base_ref }}"
+          ch=$(git diff --name-status "$base"...HEAD -- owners || true)
+          if [ -n "$ch" ]; then echo "::warning::змінено owners/ — перевірте, що власник справді згоден"; echo "$ch"; fi

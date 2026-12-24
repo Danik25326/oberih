@@ -1,0 +1,84 @@
+fn mod(a: Number, b: Number) -> Number { return a - floor(a / b) * b }
+struct Point {
+    x: Number
+    y: Number
+}
+fn Point.dist2(self: Point, o: Point) -> Number {
+    let dx = self.x - o.x
+    let dy = self.y - o.y
+    return dx * dx + dy * dy
+}
+fn makePoints(n: Number) -> List<Point> {
+    let ps = []
+    let i = 0
+    while (i < n) {
+        append(ps, Point(i, i * 2))
+        i = i + 1
+    }
+    return ps
+}
+fn closest(ps: List<Point>, q: Point) -> Number {
+    let best = 1000000000
+    let i = 0
+    while (i < len(ps)) {
+        let d = ps[i].dist2(q)
+        if (d < best) { best = d }
+        i = i + 1
+    }
+    return best
+}
+fn classify(n: Number) -> String {
+    match n {
+        0 => { return "zero" }
+        1 => { return "one" }
+        _ => { return "many" }
+    }
+}
+fn parse(n: Number) -> Result<Number, String> {
+    if (mod(n, 7) == 0) { return Err("bad") }
+    return Ok(n * 2)
+}
+fn total(n: Number) -> Result<Number, String> {
+    let s = 0
+    let i = 1
+    while (i < n) {
+        if (mod(i, 7) != 0) {
+            let v = parse(i)?
+            s = s + v
+        }
+        i = i + 1
+    }
+    return Ok(s)
+}
+fn words(n: Number) -> Number {
+    let m = {"a": 1, "b": 2}
+    let c = 0
+    let i = 0
+    while (i < n) {
+        let s = "k" + mod(i, 10)
+        m[s] = i
+        c = c + len(s) + len(keys(m))
+        i = i + 1
+    }
+    return c
+}
+fn main() -> Number {
+    let ps = makePoints(2000)
+    let acc = 0
+    let j = 0
+    while (j < 100) {
+        acc = acc + closest(ps, Point(j, j))
+        j = j + 1
+    }
+    println(acc)
+    let k = 0
+    let z = 0
+    while (k < 200000) {
+        if (classify(mod(k, 3)) == "many") { z = z + 1 }
+        k = k + 1
+    }
+    println(z)
+    println(total(300000))
+    println(words(100000))
+    return 0
+}

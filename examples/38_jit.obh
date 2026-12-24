@@ -1,0 +1,33 @@
+// 38_jit.obh — числові функції виконуються як машинний код (JIT). OBERIH_NOJIT=1 вимикає JIT.
+
+fn fib(n: Number) -> Number {
+    if (n < 2) { return n }
+    return fib(n - 1) + fib(n - 2)
+}
+
+fn collatz(n: Number) -> Number {
+    let steps = 0
+    let x = n
+    while (x != 1) {
+        if (x - floor(x / 2) * 2 == 0) { x = x / 2 } else { x = 3 * x + 1 }
+        steps = steps + 1
+    }
+    return steps
+}
+
+fn longest(limit: Number) -> Number {
+    let best = 0
+    let n = 1
+    while (n < limit) {
+        let s = collatz(n)
+        if (s > best) { best = s }
+        n = n + 1
+    }
+    return best
+}
+
+fn main() -> Number {
+    println("fib(32) =", fib(32))
+    println("найдовший колатц до 300000:", longest(300000))
+    return 0
+}

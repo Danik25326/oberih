@@ -1,0 +1,33 @@
+enum Shape {
+    Circle(Number),
+    Rect(Number, Number),
+    Named(String),
+    Empty
+}
+
+fn area(s: Shape) -> Number {
+    return match s {
+        Circle(r) => 3 * r * r,
+        Rect(w, h) => w * h,
+        Named(n) => len(n),
+        Empty => 0
+    }
+}
+
+fn main() -> Number {
+    let shapes = [Shape.Circle(2), Shape.Rect(3, 4), Shape.Named("abc"), Shape.Empty]
+    let total = 0
+    for (s in shapes) {
+        total += area(s)
+    }
+    println(total)
+    println(Shape.Rect(1, 2))
+    let i = 0
+    let acc = 0
+    while (i < 3000) {
+        acc += area(Shape.Rect(i, 2))
+        i += 1
+    }
+    println(acc)
+    return 0
+}
