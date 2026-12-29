@@ -1,0 +1,12 @@
+// Простори імен модулів: `import "…" as псевдонім`.
+// Однакові імена в різних модулях (helper) не конфліктують.
+import "lib/geo.obh" as geo
+import "lib/helper_other.obh" as other
+
+fn helper(n: Number) -> Number { return n }
+fn show(p: geo.Point) -> Number { return p.sum() }
+
+fn main() {
+    let p = geo.make(5)
+    println(show(p), geo.helper(1), other.helper(1), helper(1), geo.LIMIT())
+}

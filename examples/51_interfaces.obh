@@ -1,0 +1,25 @@
+// Структурні інтерфейси (як у Go): явного `impl` не треба.
+interface Shape {
+    fn area(self) -> Number
+    fn name(self) -> String
+}
+
+struct Rect { w: Number, h: Number }
+struct Circle { r: Number }
+
+fn Rect.area(self: Rect) -> Number { return self.w * self.h }
+fn Rect.name(self: Rect) -> String { return "прямокутник" }
+fn Circle.area(self: Circle) -> Number { return 3 * self.r * self.r }
+fn Circle.name(self: Circle) -> String { return "коло" }
+
+fn describe(s: Shape) -> String {
+    return "${s.name()}: ${s.area()}"
+}
+
+fn main() {
+    let shapes = [Rect(2, 3), Circle(2)]
+    for (s in shapes) { println(describe(s)) }
+    let m = {}
+    m[1i] = "один"
+    println(m[1i])
+}

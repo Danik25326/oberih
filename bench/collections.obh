@@ -1,0 +1,48 @@
+// Колекції, замикання, рядки: те, що не є числовим циклом. Запуск: oberih run bench/collections.obh
+fn main() -> Number {
+    let t = now()
+    let xs: List<Number> = []
+    let i = 0
+    while (i < 300000) {
+        append(xs, i * 2)
+        i = i + 1
+    }
+    println("append x300k:", now() - t, "мс")
+
+    t = now()
+    let m = {"a": 0}
+    i = 0
+    while (i < 100000) {
+        m["k${i}"] = i
+        i = i + 1
+    }
+    println("map insert x100k:", now() - t, "мс")
+
+    t = now()
+    let ys = map(xs, fn(v) => v + 1)
+    let zs = filter(ys, fn(v) => v % 3 == 0)
+    println("map+filter x300k:", now() - t, "мс", len(zs))
+
+    t = now()
+    let s = ""
+    i = 0
+    while (i < 50000) {
+        s = s + "ab"
+        i = i + 1
+    }
+    println("string append x50k:", now() - t, "мс", strLen(s))
+
+    t = now()
+    let parts = strSplit(s, "b")
+    println("strSplit:", now() - t, "мс", len(parts))
+
+    t = now()
+    let js = jsonStringify(xs)
+    let back = jsonParse(js)
+    println("json roundtrip 300k:", now() - t, "мс", typeOf(back))
+
+    t = now()
+    let sorted = sort(ys)
+    println("sort 300k:", now() - t, "мс", len(sorted))
+    return 0
+}

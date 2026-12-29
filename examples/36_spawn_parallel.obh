@@ -1,0 +1,28 @@
+// 36_spawn_parallel.obh — spawnParallel: одна важка функція на ІНШОМУ ядрі, поки решта програми працює далі.
+// Окрема VM у власному потоці; дані СПІЛЬНІ (без копіювання).
+
+fn countPrimes(from: Number) -> Number {
+    let count = 0
+    let n = from
+    while (n < from + 30000) {
+        let d = 2
+        let prime = n >= 2
+        while (d * d <= n) {
+            if (n - floor(n / d) * d == 0) { prime = false
+                d = n }
+            d = d + 1
+        }
+        if (prime) { count = count + 1 }
+        n = n + 1
+    }
+    return count
+}
+
+fn main() -> Number {
+    let a = spawnParallel(countPrimes, 1)
+    let b = spawnParallel(countPrimes, 30001)
+    println("потоки запущено, головна задача вільна")
+    println("простих у першому проміжку:", a.join())
+    println("простих у другому проміжку:", b.join())
+    return 0
+}

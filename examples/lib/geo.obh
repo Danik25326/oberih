@@ -1,0 +1,8 @@
+struct Point { x: Number, y: Number }
+enum Kind { A, B }
+fn Point.sum(self: Point) -> Number { return self.x + self.y }
+fn helper(n: Number) -> Number { return n * 2 }
+fn make(a: Number) -> Point { return Point(helper(a), 1) }
+private fn secret() -> Number { return 42 }
+fn kind() -> Kind { return Kind.B }
+const LIMIT: Number = 10

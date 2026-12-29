@@ -1,0 +1,61 @@
+// Бенчмарк №2: «звичайний» код — цикли всередині функцій (не лише у main), вкладені цикли, виклики.
+// Запуск: oberih run bench/bench2.obh   |   OBERIH_NOJIT=1 oberih run bench/bench2.obh  (інтерпретатор для порівняння)
+// Результат кожного обчислення друкується, тож компілятор не може «викинути» роботу.
+fn collatz(limit: Number) -> Number {
+    let best = 0
+    let n = 1
+    while (n < limit) {
+        let x = n
+        let steps = 0
+        while (x != 1) {
+            if (x % 2 == 0) { x = x / 2 } else { x = 3 * x + 1 }
+            steps = steps + 1
+        }
+        if (steps > best) { best = steps }
+        n = n + 1
+    }
+    return best
+}
+fn mandel(w: Number, h: Number) -> Number {
+    let count = 0
+    let py = 0
+    while (py < h) {
+        let px = 0
+        while (px < w) {
+            let x0 = px / w * 3.5 - 2.5
+            let y0 = py / h * 2 - 1
+            let x = 0
+            let y = 0
+            let it = 0
+            while (x * x + y * y <= 4 && it < 100) {
+                let xt = x * x - y * y + x0
+                y = 2 * x * y + y0
+                x = xt
+                it = it + 1
+            }
+            if (it == 100) { count = count + 1 }
+            px = px + 1
+        }
+        py = py + 1
+    }
+    return count
+}
+fn digits(n: Number) -> Number {
+    let s = 0
+    let m = n
+    while (m > 0) { s = s + m % 10
+        m = floor(m / 10) }
+    return s
+}
+fn main() {
+    let t = now()
+    println("collatz(300000):", collatz(300000), now() - t, "мс")
+    t = now()
+    println("mandel 300x200:", mandel(300, 200), now() - t, "мс")
+    t = now()
+    let k = 0
+    let tot = 0
+    while (k < 1000000) { tot = tot + digits(k)
+        k = k + 1 }
+    println("digits 1M:", tot, now() - t, "мс")
+}
